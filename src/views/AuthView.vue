@@ -27,11 +27,6 @@
         <h3 class="error-title">{{ errorTitle }}</h3>
         
         <p class="error-message">{{ errorMessage }}</p>
-        
-        <div class="error-details" v-if="errorDetails">
-          <p class="details-label">Additional Information:</p>
-          <p class="details-text">{{ errorDetails }}</p>
-        </div>
       </div>
       
       <template #footer>
@@ -62,13 +57,12 @@ const showSignup = ref(false)
 const showErrorDialog = ref(false)
 const errorTitle = ref('')
 const errorMessage = ref('')
-const errorDetails = ref('')
+
 const lastAction = ref(null)
 
-const showError = (title, message, details = '') => {
+const showError = (title, message) => {
   errorTitle.value = title
   errorMessage.value = message
-  errorDetails.value = details
   showErrorDialog.value = true
 }
 
@@ -76,7 +70,6 @@ const closeErrorDialog = () => {
   showErrorDialog.value = false
   errorTitle.value = ''
   errorMessage.value = ''
-  errorDetails.value = ''
   lastAction.value = null
 }
 
@@ -106,22 +99,18 @@ const handleLogin = async (credentials) => {
     // Determine error type and show appropriate message
     let title = 'Login Failed'
     let message = 'Unable to log in. Please check your credentials and try again.'
-    let details = ''
     
     if (error.message.includes('Incorrect email or password')) {
       message = 'Invalid email or password. Please check your credentials and try again.'
     } else if (error.message.includes('Network')) {
       title = 'Connection Error'
       message = 'Unable to connect to the server. Please check your internet connection.'
-      details = 'Make sure the backend server is running and accessible.'
     } else if (error.message.includes('timeout')) {
       title = 'Request Timeout'
       message = 'The request took too long to complete. Please try again.'
-    } else {
-      details = error.message
     }
     
-    showError(title, message, details)
+    showError(title, message)
   }
 }
 
@@ -144,7 +133,6 @@ const handleSignup = async (credentials) => {
     // Determine error type and show appropriate message
     let title = 'Signup Failed'
     let message = 'Unable to create your account. Please try again.'
-    let details = ''
     
     if (error.message.includes('User already exists')) {
       title = 'Account Already Exists'
@@ -155,15 +143,12 @@ const handleSignup = async (credentials) => {
     } else if (error.message.includes('Network')) {
       title = 'Connection Error'
       message = 'Unable to connect to the server. Please check your internet connection.'
-      details = 'Make sure the backend server is running and accessible.'
     } else if (error.message.includes('timeout')) {
       title = 'Request Timeout'
       message = 'The request took too long to complete. Please try again.'
-    } else {
-      details = error.message
     }
     
-    showError(title, message, details)
+    showError(title, message)
   }
 }
 </script>
@@ -197,29 +182,7 @@ const handleSignup = async (credentials) => {
   margin: 0 0 16px 0;
 }
 
-.error-details {
-  background-color: #fef0f0;
-  border: 1px solid #fbc4c4;
-  border-radius: 6px;
-  padding: 12px;
-  margin-top: 16px;
-  text-align: left;
-}
 
-.details-label {
-  color: #f56c6c;
-  font-weight: 600;
-  font-size: 14px;
-  margin: 0 0 8px 0;
-}
-
-.details-text {
-  color: #606266;
-  font-size: 14px;
-  line-height: 1.4;
-  margin: 0;
-  word-break: break-word;
-}
 
 .btn-close {
   background-color: #909399;
