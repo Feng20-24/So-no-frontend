@@ -11,11 +11,11 @@
             v-model="form.identifier"
             type="text"
             class="form-input"
-            :class="{ 'error': errors.identifier }"
+            :class="{ 'error': error.identifier }"
             placeholder="Enter your email or phone number"
             @blur="validateIdentifier"
           />
-          <span v-if="errors.identifier" class="error-message">{{ errors.identifier }}</span>
+          <span v-if="error.identifier" class="error-message">{{ error.identifier }}</span>
         </div>
 
         <div class="form-group">
@@ -26,7 +26,7 @@
               v-model="form.password"
               :type="showPassword ? 'text' : 'new-password'"
               class="form-input"
-              :class="{ 'error': errors.password }"
+              :class="{ 'error': error.password }"
               placeholder="Enter your password"
               @blur="validatePassword"
             />
@@ -39,7 +39,7 @@
               <span v-else>👁️‍🗨️</span>
             </button>
           </div>
-          <span v-if="errors.password" class="error-message">{{ errors.password }}</span>
+          <span v-if="error.password" class="error-message">{{ error.password }}</span>
         </div>
 
         <div class="form-group">
@@ -50,7 +50,7 @@
               v-model="form.confirmPassword"
               :type="showConfirmPassword ? 'text' : 'password'"
               class="form-input"
-              :class="{ 'error': errors.confirmPassword }"
+              :class="{ 'error': error.confirmPassword }"
               placeholder="Confirm your password"
               @blur="validateConfirmPassword"
             />
@@ -63,7 +63,7 @@
               <span v-else>👁️‍🗨️</span>
             </button>
           </div>
-          <span v-if="errors.confirmPassword" class="error-message">{{ errors.confirmPassword }}</span>
+          <span v-if="error.confirmPassword" class="error-message">{{ error.confirmPassword }}</span>
         </div>
 
         <div class="form-actions">
@@ -83,125 +83,121 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'SignupForm',
-  data() {
-    return {
-      form: {
-        identifier: '',
-        password: '',
-        confirmPassword: ''
-      },
-      errors: {
-        identifier: '',
-        password: '',
-        confirmPassword: ''
-      },
-      showPassword: false,
-      showConfirmPassword: false
-    }
-  },
-  methods: {
-    validateIdentifier() {
-      const { identifier } = this.form
-      this.errors.identifier = ''
+<script setup>
+import {ref} from 'vue';
 
-      if (!identifier.trim()) {
-        this.errors.identifier = 'Email or phone number is required'
-        return false
-      }
+const form = ref({
+  identifier: '',
+  password: '',
+  confirmPassword: ''
+});
 
-      // Check if it's an email
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      // Check if it's a phone number (basic validation)
-      const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/
+const error = ref({
+  identifier: '',
+  password: '',
+  confirmPassword: ''
+});
 
-      if (!emailRegex.test(identifier) && !phoneRegex.test(identifier.replace(/\s/g, ''))) {
-        this.errors.identifier = 'Please enter a valid email or phone number'
-        return false
-      }
+const emit = defineEmits(['signup', 'switch-to-login']);
 
-      return true
-    },
+const showPassword = ref(false);
+const showConfirmPassword = ref(false);
 
-    validatePassword() {
-      const { password } = this.form
-      this.errors.password = ''
+const validateIdentifier = () => {
+  const { identifier } = form.value;
+  error.value.identifier = '';
 
-      if (!password) {
-        this.errors.password = 'Password is required'
-        return false
-      }
-
-      if (password.length < 8) {
-        this.errors.password = 'Password must be at least 8 characters'
-        return false
-      }
-
-      // Check for at least one uppercase letter, one lowercase letter, and one number
-      const hasUpperCase = /[A-Z]/.test(password)
-      const hasLowerCase = /[a-z]/.test(password)
-      const hasNumbers = /\d/.test(password)
-
-      if (!hasUpperCase || !hasLowerCase || !hasNumbers) {
-        this.errors.password = 'Password must contain uppercase, lowercase, and number'
-        return false
-      }
-
-      return true
-    },
-
-    validateConfirmPassword() {
-      const { password, confirmPassword } = this.form
-      this.errors.confirmPassword = ''
-
-      if (!confirmPassword) {
-        this.errors.confirmPassword = 'Please confirm your password'
-        return false
-      }
-
-      if (password !== confirmPassword) {
-        this.errors.confirmPassword = 'Passwords do not match'
-        return false
-      }
-
-      return true
-    },
-
-    togglePassword() {
-      this.showPassword = !this.showPassword
-    },
-
-    toggleConfirmPassword() {
-      this.showConfirmPassword = !this.showConfirmPassword
-    },
-
-    async handleSignup() {
-      // Clear previous errors
-      this.errors = {
-        identifier: '',
-        password: '',
-        confirmPassword: ''
-      }
-
-      // Validate form
-      const isIdentifierValid = this.validateIdentifier()
-      const isPasswordValid = this.validatePassword()
-      const isConfirmPasswordValid = this.validateConfirmPassword()
-
-      if (!isIdentifierValid || !isPasswordValid || !isConfirmPasswordValid) {
-        return
-      }
-
-      // Emit signup event with form data
-      this.$emit('signup', {
-        identifier: this.form.identifier.trim(),
-        password: this.form.password
-      })
-    }
+  if (!identifier.trim()) {
+    error.value.identifier = 'Email or phone number is required';
+    return false;
   }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+
+  if (!emailRegex.test(identifier) && !phoneRegex.test(identifier.replace(/\s/g, ''))) {
+    error.value.identifier = 'Please enter a valid email or phone number';
+    return false;
+  }
+
+  return true;
+};
+
+const validatePassword = () => {
+  const { password } = form.value;
+  error.value.password = '';
+
+  if (!password.trim()) {
+    error.value.password = 'Password is required';
+    return false;
+  }
+
+  if (password.length < 8) {
+    error.value.password = 'Password must be at least 8 characters';
+    return false;
+  }
+
+  // Check for at least one uppercase letter, one lowercase letter, and one number
+  const hasUpperCase = /[A-Z]/.test(password);
+  const hasLowerCase = /[a-z]/.test(password);
+  const hasNumbers = /\d/.test(password);
+
+  if (!hasUpperCase || !hasLowerCase || !hasNumbers) {
+    error.value.password = 'Password must contain uppercase, lowercase, and number';
+    return false;
+  }
+
+  return true;
+};
+
+const validateConfirmPassword = () => {
+  const { password, confirmPassword } = form.value;
+  error.value.confirmPassword = '';  
+
+  if (!confirmPassword.trim()) {
+    error.value.confirmPassword = 'Please confirm your password';
+    return false;
+  }
+
+  if (password !== confirmPassword) {
+    error.value.confirmPassword = 'Passwords do not match';
+    return false;
+  }
+
+  return true;
+};
+
+const togglePassword = () => {
+  showPassword.value = !showPassword.value;
+};
+
+const toggleConfirmPassword = () => {
+  showConfirmPassword.value = !showConfirmPassword.value;
+};
+
+const handleSignup = async () => {
+  error.value = {
+    identifier: '',
+    password: '',
+    confirmPassword: ''
+  };
+
+  const isIdentifierValid = validateIdentifier();
+  const isPasswordValid = validatePassword();
+  const isConfirmPasswordValid = validateConfirmPassword();
+
+  if (!isIdentifierValid || !isPasswordValid || !isConfirmPasswordValid) {
+    return;
+  }
+
+  // Emit signup event with form data
+  emit('signup', {
+    identifier: form.value.identifier.trim(),
+    password: form.value.password
+  })
 }
+
+
 </script>
 
 <style scoped>

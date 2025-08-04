@@ -1,6 +1,6 @@
 <template>
   <div class="auth-view">
-    <LoginForm 
+    <LoginForm
       v-if="!showSignup"
       @login="handleLogin"
       @switch-to-signup="showSignup = true"

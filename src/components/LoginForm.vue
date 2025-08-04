@@ -11,11 +11,11 @@
             v-model="form.identifier"
             type="text"
             class="form-input"
-            :class="{ 'error': errors.identifier }"
+            :class="{ 'error': error.identifier }"
             placeholder="Enter your email or phone number"
             @blur="validateIdentifier"
           />
-          <span v-if="errors.identifier" class="error-message">{{ errors.identifier }}</span>
+          <span v-if="error.identifier" class="error-message">{{ error.identifier }}</span>
         </div>
 
         <div class="form-group">
@@ -26,7 +26,7 @@
               v-model="form.password"
               :type="showPassword ? 'text' : 'new-password'"
               class="form-input"
-              :class="{ 'error': errors.password }"
+              :class="{ 'error': error.password }"
               placeholder="Enter your password"
               @blur="validatePassword"
             />
@@ -39,7 +39,7 @@
               <span v-else>👁️‍🗨️</span>
             </button>
           </div>
-          <span v-if="errors.password" class="error-message">{{ errors.password }}</span>
+          <span v-if="error.password" class="error-message">{{ error.password }}</span>
         </div>
 
         <div class="form-actions">
@@ -59,89 +59,82 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'LoginForm',
-  data() {
-    return {
-      form: {
-        identifier: '',
-        password: ''
-      },
-      errors: {
-        identifier: '',
-        password: ''
-      },
-      showPassword: false
-    }
-  },
-  methods: {
-    validateIdentifier() {
-      const { identifier } = this.form
-      this.errors.identifier = ''
+<script setup>
+import {ref, defineEmits} from 'vue';
 
-      if (!identifier.trim()) {
-        this.errors.identifier = 'Email or phone number is required'
-        return false
-      }
+const emit = defineEmits(['login', 'switch-to-signup']);
 
-      // Check if it's an email
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      // Check if it's a phone number (basic validation)
-      const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/
+const form = ref({
+  identifier: '',
+  password: ''
+});
 
-      if (!emailRegex.test(identifier) && !phoneRegex.test(identifier.replace(/\s/g, ''))) {
-        this.errors.identifier = 'Please enter a valid email or phone number'
-        return false
-      }
+const error  = ref({
+  identifier: '',
+  password: ''
+})
 
-      return true
-    },
+const showPassword = ref(false);
 
-    validatePassword() {
-      const { password } = this.form
-      this.errors.password = ''
+const validateIdentifier = () => {
+  const { identifier } = form.value;
+  error.value.identifier = '';
 
-      if (!password) {
-        this.errors.password = 'Password is required'
-        return false
-      }
-
-      if (password.length < 6) {
-        this.errors.password = 'Password must be at least 6 characters'
-        return false
-      }
-
-      return true
-    },
-
-    togglePassword() {
-      this.showPassword = !this.showPassword
-    },
-
-    async handleLogin() {
-      // Clear previous errors
-      this.errors = {
-        identifier: '',
-        password: ''
-      }
-
-      // Validate form
-      const isIdentifierValid = this.validateIdentifier()
-      const isPasswordValid = this.validatePassword()
-
-      if (!isIdentifierValid || !isPasswordValid) {
-        return
-      }
-
-      // Emit login event with form data
-      this.$emit('login', {
-        identifier: this.form.identifier.trim(),
-        password: this.form.password
-      })
-    }
+  if(!identifier.trim()) {
+    error.value.identifier = 'Email or phone number is required';
+    return false;
   }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+
+  if (!emailRegex.test(identifier) && !phoneRegex.test(identifier.replace(/\s/g, ''))) {
+    error.value.identifier = 'Please enter a valid email or phone number';
+    return false;
+  }
+
+  return true;
 }
+
+const validatePassword = () => {
+  const { password } = form.value;
+  error.value.password = '';
+
+  if(!password.trim()) {
+    error.value.password = 'Password is required';
+    return false;
+  }
+
+  if(password.length < 8) {
+    error.value.password = 'Password must be at least 8 characters';
+    return false;
+  }
+
+  return true;
+}
+
+const togglePassword = () => {
+  showPassword.value = !showPassword.value;
+}
+
+const handleLogin = async () => {
+  error.value = {
+    identifier: '',
+    password: ''
+  }
+ const isIdentifierValid = validateIdentifier();
+ const isPasswordValid = validatePassword();
+
+ if(!isIdentifierValid || !isPasswordValid) {
+  return;
+ }
+
+ emit('login', {
+  identifier: form.value.identifier.trim(),
+  password: form.value.password
+ })
+}
+
 </script>
 
 <style scoped>

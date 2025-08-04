@@ -42,7 +42,7 @@
 import {computed, ref} from 'vue';
 import FloatingActionButton from '../components/FloatingActionButton.vue';
 import CustomerForm from '../components/CustomerForm.vue';
-import {customerStore, useDebtsStore, useUserStore} from "../stores/index.js";
+import {customerStore} from "../stores/index.js";
 
 const store = customerStore();
 const customers = computed(() => store.customers);

@@ -2,6 +2,7 @@ import {defineStore} from "pinia";
 import {useTransactionStore} from "./transaction.js";
 import {customerStore} from "./customer.js";
 import {useDebtsStore} from "./debt.js";
+import {config} from "./config.js";
 
 export const useUserStore = defineStore("user", {
     state: () => ({
@@ -132,7 +133,7 @@ export const useUserStore = defineStore("user", {
 
         async login(credentials) {
             try {
-                const response = await fetch('http://localhost:8080/auth/login', {
+                const response = await fetch(`${config.apiUrl}/auth/login`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -159,7 +160,7 @@ export const useUserStore = defineStore("user", {
 
         async signup(userData) {
             try {
-                const response = await fetch('http://localhost:8080/auth/signup', {
+                const response = await fetch(`${config.apiUrl}/auth/signup`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -191,7 +192,7 @@ export const useUserStore = defineStore("user", {
             }
 
             try {
-                const response = await fetch('http://localhost:8080/auth/verify', {
+                const response = await fetch(`${config.apiUrl}/auth/verify`, {
                     method: 'POST',
                     headers: this.getAuthHeaders
                 });
@@ -211,7 +212,7 @@ export const useUserStore = defineStore("user", {
 
         async getUserInfo() {
             try {
-                const response = await fetch(`http://localhost:8080/auth/me`, {
+                const response = await fetch(`${config.apiUrl}/auth/me`, {
                     method: "GET",
                     headers: this.getAuthHeaders
                 });
@@ -232,7 +233,7 @@ export const useUserStore = defineStore("user", {
             this.email = userInfo.email;
             
             try {
-                const response = await fetch(`http://localhost:8080/users/info`, {
+                const response = await fetch(`${config.apiUrl}/users/info`, {
                     method: 'PATCH',
                     headers: this.getAuthHeaders,
                     body: JSON.stringify({

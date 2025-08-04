@@ -1,6 +1,7 @@
 import {defineStore} from "pinia";
 import {useUserStore} from "./user.js";
 import {useDebtsStore} from "./debt.js";
+import {config} from "./config.js";
 
 export const customerStore = defineStore("customers", {
     state: () => ({
@@ -17,11 +18,10 @@ export const customerStore = defineStore("customers", {
                     debt.customerId === customer.id || debt.customerName === customer.name
                 );
                 
-                // Only count debts with amount > 0
                 const activeDebts = customerDebts.filter(debt => (debt.amount || 0) > 0);
                 
                 const totalAmount = customerDebts.reduce((sum, debt) => sum + (debt.amount || 0), 0);
-                const totalDebts = activeDebts.length; // Count only active debts
+                const totalDebts = activeDebts.length; 
                 
                 return {
                     ...customer,
@@ -34,7 +34,7 @@ export const customerStore = defineStore("customers", {
 
     actions: {
         async getCustomers() {
-            const response = await fetch(`http://localhost:8080/customers`, {
+            const response = await fetch(`${config.apiUrl}/customers`, {
                 method: "GET",
                 headers: useUserStore().getAuthHeaders,
             });
@@ -42,7 +42,7 @@ export const customerStore = defineStore("customers", {
         },
 
         async createCustomer(name) {
-            await fetch(`http://localhost:8080/customers`, {
+            await fetch(`${config.apiUrl}/customers`, {
                 method: "POST",
                 headers: useUserStore().getAuthHeaders,
                 body: JSON.stringify({

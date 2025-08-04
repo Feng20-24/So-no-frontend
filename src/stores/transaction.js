@@ -1,5 +1,6 @@
 import {defineStore} from "pinia";
 import {useUserStore} from "./user.js";
+import {config} from "./config.js";
 
 export const useTransactionStore = defineStore("transaction", {
     state: () => ({
@@ -8,7 +9,7 @@ export const useTransactionStore = defineStore("transaction", {
 
     actions: {
         async getTransactions() {
-            const response = await fetch(`http://localhost:8080/transactions`, {
+            const response = await fetch(`${config.apiUrl}/transactions`, {
                 method: "GET",
                 headers: useUserStore().getAuthHeaders,
             });
@@ -16,7 +17,7 @@ export const useTransactionStore = defineStore("transaction", {
         },
 
         async createTransaction(transaction) {
-            const response = await fetch(`http://localhost:8080/transactions`, {
+            const response = await fetch(`${config.apiUrl}/transactions`, {
                 method: "POST",
                 headers: useUserStore().getAuthHeaders,
                 body: JSON.stringify({
