@@ -1,10 +1,17 @@
 <template>
   <div class="view-container">
-    <!-- All Debts Section -->
     <div class="section">
       <h2 class="section-title">Khoản nợ</h2>
+<!--       
+      <!-- Export Buttons -->
+      <ExportButtons 
+        :debts="store.debts"
+        :customers="people"
+        :transactions="transactionStore.transactions"
+      /> -->
+      
       <div class="sort-controls">
-        <label> Sắp xếp:</label>
+        <label>Sắp xếp:</label>
         <select v-model="sortKey">
           <option value="status">Trạng thái</option>
           <option value="amount">Số tiền</option>
@@ -16,10 +23,9 @@
       </div>
       <div class="content">
         <p v-if="sortedDebts.length === 0" class="empty-state">
-          Chưa có khoản nợ nào (Total debts: {{ store.debts.length }})
+          Chưa có khoản nợ nào
         </p>
         <div v-else class="item-list">
-          <!-- One-time debts -->
           <div v-for="debt in sortedDebts" :key="debt.id" :class="{ 'border-left-primary': debt.isRecurring }"
                class="list-item" @click="showDebtDetail(debt)">
             <div class="item-info">
@@ -50,7 +56,6 @@
     
     <FloatingActionButton @click="showNewDebtForm" />
     
-    <!-- New Debt Dialog -->
     <Dialog v-model="isNewDebtDialogVisible" title="Tạo khoản nợ mới">
       <NewDebtForm 
         ref="newDebtFormRef"
@@ -65,7 +70,6 @@
       </template>
     </Dialog>
 
-    <!-- Debt Detail Dialog -->
     <Dialog v-if="selectedDebt" v-model="isDebtDetailDialogVisible" title="Chi tiết khoản nợ">
       <ReadDebtForm :debt="selectedDebt" @add-transaction="handleAddTransaction"
                     @update-description="handleUpdateDescription"/>
@@ -90,25 +94,21 @@ const store = useDebtsStore();
 const transactionStore = useTransactionStore();
 const people = computed(() => customerStore().customers);
 
-// Dialog visibility state
 const isNewDebtDialogVisible = ref(false);
 const isDebtDetailDialogVisible = ref(false);
 const selectedDebt = ref(null);
 
-const sortKey = ref('status'); // default sort by status
-const sortOrder = ref('asc'); // or 'desc'
+const sortKey = ref('status');
+const sortOrder = ref('asc');
 const statusOrder = ['unpaid', 'pending', 'overdue', 'paid'];
 
 const sortedDebts = computed(() => {
-  const debts = [...store.debts];
-
-  // Add isRecurring property based on recurringDay
-  const debtsWithRecurring = debts.map(debt => ({
+  const debts = [...store.debts].map(debt => ({
     ...debt,
     isRecurring: debt.recurringDay > 0
   }));
 
-  return debtsWithRecurring.sort((a, b) => {
+  return debts.sort((a, b) => {
     if (sortKey.value === 'status') {
       const aIndex = statusOrder.indexOf(a.status);
       const bIndex = statusOrder.indexOf(b.status);
@@ -178,14 +178,12 @@ const showNewDebtForm = () => {
 
 const submitNewDebtForm = () => {
   if (newDebtFormRef.value) {
-    // Trigger the form's submit method programmatically
     newDebtFormRef.value.$el.dispatchEvent(new Event('submit'));
   }
 };
 
 const showDebtDetail = (debt) => {
   selectedDebt.value = debt;
-  console.log('Selected debt:', selectedDebt.value);
   isDebtDetailDialogVisible.value = true;
 };
 
@@ -199,37 +197,16 @@ const addNewDebt = async (debtData) => {
 
     const customer = people.value.find(person => person.name === debtData.personName);
     if (!customer) {
-      console.error('Customer not found after creation:', debtData.personName);
       return;
     }
 
-    const createdDebt = await useDebtsStore().createDebt(debtData);
-    console.log('Created debt response:', createdDebt);
+    await useDebtsStore().createDebt(debtData);
 
     const debtAmount = debtData.status === 'paid' ? 0 : debtData.amount;
     const debtNumber = debtData.status === 'paid' ? 0 : 1;
-    
-    try {
-      await customerStore().updateCustomerDebtInfo(debtData.personName, debtNumber, debtAmount);
-      await customerStore().getCustomers();
-    } catch (error) {
-      console.error('Failed to update customer debt info:', error);
-    }
-    
-    await useDebtsStore().getDebts();
 
-    const userStore = useUserStore();
-    if (userStore.updateDebtsInfo) {
-      const customers = customerStore().customers;
-      console.log('Customers:', customers);
-      const customersWithDebts = customers.filter(c => c.debtNumber > 0);
-      
-      await userStore.updateDebtsInfo({
-        debtNumber: customers.reduce((sum, c) => sum + c.debtNumber, 0),
-        debtAmount: customers.reduce((sum, c) => sum + c.debtAmount, 0),
-        customerNumber: customersWithDebts.length
-      });
-    }
+    await customerStore().getCustomers();
+    await useDebtsStore().getDebts();
 
     isNewDebtDialogVisible.value = false;
   } catch (error) {
@@ -244,11 +221,9 @@ const handleAddTransaction = async ({amount, description}) => {
   try {
     const debtId = selectedDebt.value.id;
     if (!debtId) {
-      console.error('No valid debt ID found:', selectedDebt.value);
       return;
     }
 
-    // Create transaction data
     const transactionData = {
       debtId: debtId,
       customerId: selectedDebt.value.customerId,
@@ -256,30 +231,13 @@ const handleAddTransaction = async ({amount, description}) => {
       description: description || selectedDebt.value.name,
     };
 
-    console.log('Transaction data:', transactionData);
-
-    // Add transaction to store
     await transactionStore.createTransaction(transactionData);
     await transactionStore.getTransactions();
 
-    // // Update debt amount (reduce by the transaction amount)
     const remainingAmount = selectedDebt.value.amount - amount;
     await store.updateDebt(selectedDebt.value.id, remainingAmount, new Date().toLocaleDateString());
     await store.getDebts();
 
-    // Update user totals in profile
-    const userStore = useUserStore();
-    if (userStore.updateDebtsInfo) {
-      const customers = customerStore().customers;
-      const customersWithDebts = customers.filter(c => c.debtNumber > 0);
-      await userStore.updateDebtsInfo({
-        debtNumber: customersWithDebts.reduce((sum, c) => sum + c.debtNumber, 0),
-        debtAmount: customersWithDebts.reduce((sum, c) => sum + c.debtAmount, 0),
-        customerNumber: customersWithDebts.length
-      });
-    }
-
-    // Close the dialog
     isDebtDetailDialogVisible.value = false;
     selectedDebt.value = null;
 
@@ -291,18 +249,12 @@ const handleAddTransaction = async ({amount, description}) => {
 
 const handleUpdateDescription = async ({debtId, description}) => {
   try {
-    // Call the backend API to update the debt description
     await store.updateDebtDescription(debtId, description);
-
-    // Refresh the debts list to get the updated data
     await store.getDebts();
 
-    // Update the selected debt with the new description
     if (selectedDebt.value && selectedDebt.value.id === debtId) {
       selectedDebt.value.description = description;
     }
-
-    console.log('Debt description updated successfully');
   } catch (error) {
     console.error('Error updating debt description:', error);
     alert('Có lỗi xảy ra khi cập nhật ghi chú');
@@ -311,7 +263,6 @@ const handleUpdateDescription = async ({debtId, description}) => {
 </script>
 
 <style scoped>
-/* Component-specific styles only */
 .icon {
   display: inline-block;
 }

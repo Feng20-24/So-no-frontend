@@ -17,7 +17,7 @@ export const useTransactionStore = defineStore("transaction", {
         },
 
         async createTransaction(transaction) {
-            const response = await fetch(`${config.apiUrl}/transactions`, {
+            await fetch(`${config.apiUrl}/transactions`, {
                 method: "POST",
                 headers: useUserStore().getAuthHeaders,
                 body: JSON.stringify({

@@ -41,7 +41,6 @@
 </template>
 
 <script setup>
-// No additional script needed for this component
 </script>
 
 <style scoped>
@@ -58,7 +57,7 @@
 .page-content {
   flex: 1;
   overflow-y: auto;
-  padding-bottom: 60px; /* Height of the tabbar */
+  padding-bottom: 60px;
 }
 
 .tabbar {

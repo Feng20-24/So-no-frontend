@@ -55,19 +55,12 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const userStore = useUserStore()
 
-    // Initialize auth from localStorage if not already done
-  if (!userStore.isAuthenticated) {
-      await userStore.initAuth()
-  }
-
-  // Check if route requires authentication
   if (to.meta.requiresAuth) {
     if (!userStore.isAuthenticated) {
       next('/auth')
       return
     }
 
-      // Verify token is still valid
     const isValid = await userStore.verifyToken()
     if (!isValid) {
       next('/auth')
@@ -75,7 +68,6 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
-  // Check if route requires guest (not authenticated)
   if (to.meta.requiresGuest) {
     if (userStore.isAuthenticated) {
         const isValid = await userStore.verifyToken()
