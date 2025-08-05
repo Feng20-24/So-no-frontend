@@ -2,10 +2,21 @@
   <div class="view-container">
     <div class="section">
       <h2 class="section-title">Lịch sử</h2>
+      <div class="sort-controls">
+        <label>Sắp xếp:</label>
+        <select v-model="sortKey">
+          <option value="people">Người nợ</option>
+          <option value="amount">Số tiền</option>
+          <option value="time">Thời gian</option>
+        </select>
+        <button @click="toggleSortOrder" class="sort-order-btn">
+          {{ sortOrder === 'asc' ? '▲' : '▼' }}
+        </button>
+      </div>
       <div class="content">
-        <p v-if="transactions.length === 0" class="empty-state">Chưa có giao dịch nào</p>
+        <p v-if="sortedTransactions.length === 0" class="empty-state">Chưa có giao dịch nào</p>
         <div v-else class="item-list">
-          <div v-for="transaction in transactions" :key="transaction.id" class="list-item border-left-success">
+          <div v-for="transaction in sortedTransactions" :key="transaction.id" class="list-item border-left-success">
             <div class="item-info">
               <div class="item-name">{{ transaction.description }}</div>
               <div class="item-amount color-success">{{ formatCurrency(transaction.amount) }}</div>
@@ -25,37 +36,39 @@
 </template>
 
 <script setup>
-import {computed} from 'vue';
+import {computed, ref} from 'vue';
 import {useTransactionStore} from "../stores/index.js";
 
-// Sample data - will be replaced with actual data later
-
 const transactionStore = useTransactionStore();
-const transactions = computed(() => transactionStore.transactions);
+const sortKey = ref("people");
+const sortOrder = ref("asc");
 
-// const transactions = ref([
-//   {
-//     id: 1,
-//     debtName: 'Tiền điện tháng 6',
-//     amount: 450000,
-//     personName: 'Nguyễn Văn A',
-//     date: new Date(2025, 6, 15)
-//   },
-//   {
-//     id: 2,
-//     debtName: 'Tiền nước tháng 6',
-//     amount: 200000,
-//     personName: 'Trần Thị B',
-//     date: new Date(2025, 6, 16)
-//   },
-//   {
-//     id: 3,
-//     debtName: 'Tiền thuê nhà tháng 5',
-//     amount: 3500000,
-//     personName: 'Lê Văn C',
-//     date: new Date(2025, 5, 30)
-//   },
-// ]);
+function toggleSortOrder() {
+  sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
+}
+
+const sortedTransactions = computed(() => {
+  const transactions = transactionStore.transactions;
+
+  return transactions.sort((a, b) => {
+    if (sortKey.value === "people") {
+      return sortOrder.value === 'asc'
+        ? a.customerName.localeCompare(b.customerName)
+        : b.customerName.localeCompare(a.customerName);
+    }
+    if (sortKey.value === "amount") {
+      return sortOrder.value === 'asc'
+        ? a.amount - b.amount
+        : b.amount - a.amount;
+    }
+    if (sortKey.value === "time") {
+      return sortOrder.value === 'asc'
+        ? new Date(a.date) - new Date(b.date)
+        : new Date(b.date) - new Date(a.date);
+    }
+    return 0;
+  });
+});
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
@@ -71,5 +84,45 @@ const showTransactionHistory = () => {
 </script>
 
 <style scoped>
-/* Component-specific styles only */
+.sort-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1em;
+}
+
+.sort-controls label {
+  font-size: 0.9em;
+  color: #555;
+}
+
+.sort-controls select {
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 0.9em;
+  color: #333;
+  background-color: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.sort-controls select:hover {
+  border-color: #888;
+}
+
+.sort-order-btn {
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background-color: #f0f0f0;
+  cursor: pointer;
+  font-size: 1em;
+  color: #333;
+  transition: background-color 0.2s ease;
+}
+
+.sort-order-btn:hover {
+  background-color: #e0e0e0;
+}
 </style>
