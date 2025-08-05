@@ -26,6 +26,11 @@ const transactionAmount = ref('');
 const transactionDesc = ref('');
 const emit = defineEmits(['add-transaction', 'update-description']);
 
+const formatVietnameseNumber = (number) => {
+  if (!number) return '';
+  return new Intl.NumberFormat('vi-VN').format(number);
+};
+
 function openTransactionInput() {
   transactionAmount.value = props.debt.amount || '';
   transactionDesc.value = '';
@@ -46,9 +51,14 @@ function closeTransactionInput() {
 }
 
 function handleTransactionInput(e) {
-  const val = parseFloat(e.target.value);
+  const inputValue = e.target.value;
+  const numericValue = inputValue.replace(/[^0-9]/g, ''); // Remove all non-numeric characters
+  const val = parseInt(numericValue, 10) || 0;
+  
   if (val > props.debt.amount) {
     transactionAmount.value = props.debt.amount.toString();
+  } else {
+    transactionAmount.value = val.toString();
   }
 }
 
@@ -85,9 +95,9 @@ function submitDescriptionUpdate() {
       <label for="debtAmount">Số tiền</label>
       <input
           id="debtAmount"
-          :value="debt.amount"
+          :value="formatVietnameseNumber(debt.amount)"
           disabled
-          type="number"
+          type="text"
       />
     </div>
 
@@ -156,6 +166,7 @@ function submitDescriptionUpdate() {
           v-model="editableDescription"
           placeholder="Nhập ghi chú (nếu có)"
           rows="3"
+          style="resize: none;"
       ></textarea>
     </div>
     <div class="form-actions form-group">
@@ -176,27 +187,26 @@ function submitDescriptionUpdate() {
           <label for="transactionAmountInput">Số tiền giao dịch</label>
           <input
               id="transactionAmountInput"
-              v-model="transactionAmount"
-              :max="debt.amount"
-              :placeholder="`Nhập số tiền giao dịch (tối đa ${debt.amount})`"
-              class="transaction-input"
-              min="0"
-              type="number"
+              :value="formatVietnameseNumber(transactionAmount)"
               @input="handleTransactionInput"
+              :placeholder="`Nhập số tiền giao dịch (tối đa ${formatVietnameseNumber(debt.amount)})`"
+              class="transaction-input"
+              type="text"
+              style="width: 100%;"
           />
         </div>
         <div class="modal-form-group">
           <label for="transactionDesc">Mô tả giao dịch</label>
-          <textarea
+            <textarea
               id="transactionDesc"
               v-model="transactionDesc"
               placeholder="Nhập mô tả giao dịch (nếu có)"
               rows="3"
-              style="width: 100%;"
+              style="width: 100%; resize: none;"
           ></textarea>
         </div>
         <div class="modal-actions">
-          <button :disabled="!transactionAmount || parseFloat(transactionAmount) <= 0 || parseFloat(transactionAmount) > debt.amount" class="btn-blue" type="button"
+          <button :disabled="!transactionAmount || parseInt(transactionAmount) <= 0 || parseInt(transactionAmount) > debt.amount" class="btn-blue" type="button"
                   @click="submitTransaction">
             Xác nhận
           </button>

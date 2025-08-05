@@ -14,12 +14,11 @@
     <div class="form-group">
       <label for="debtAmount">Số tiền</label>
       <input 
-        type="number" 
+        type="text" 
         id="debtAmount" 
-        v-model="form.amount" 
+        :value="formattedAmount"
+        @input="handleAmountInput"
         required 
-        min="1000" 
-        step="1000"
         placeholder="Nhập số tiền"
       />
     </div>
@@ -109,7 +108,7 @@
 </template>
 
 <script setup>
-import {reactive} from 'vue';
+import {reactive, computed} from 'vue';
 
 const props = defineProps({
   people: {
@@ -132,11 +131,13 @@ const form = reactive({
   notes: ''
 });
 
+const formattedAmount = computed(() => {
+  return formatVietnameseNumber(form.amount);
+});
+
 const submitForm = () => {
-  // Determine the person name based on selection
   const personName = form.personSelection === 'new' ? form.newPersonName : form.personSelection;
   
-  // Create a copy of the form data with the correct personName
   const formData = { 
     ...form,
     personName
@@ -147,6 +148,17 @@ const submitForm = () => {
   delete formData.newPersonName;
   
   emit('submit', formData);
+};
+
+const formatVietnameseNumber = (number) => {
+  if (!number) return '';
+  return new Intl.NumberFormat('vi-VN').format(number);
+};
+
+const handleAmountInput = (event) => {
+  const inputValue = event.target.value;
+  const numericValue = inputValue.replace(/[^0-9]/g, '');
+  form.amount = parseInt(numericValue, 10) || 0;
 };
 </script>
 
@@ -201,5 +213,4 @@ input:focus, select:focus, textarea:focus {
   gap: 12px;
   margin-top: 8px;
 }
-
 </style>
