@@ -5,7 +5,7 @@
       <div class="content">
         <div class="profile-content">
           <div class="avatar">
-            <img src="../assets/avatar-placeholder.png" alt="Avatar" />
+            <img :src=avatar alt="Avatar" />
           </div>
           <div class="list-item">
             <div class="info-item">
@@ -45,7 +45,6 @@
       </div>
     </div>
 
-    <!-- Edit Profile Dialog -->
     <Dialog v-model="isEditDialogVisible" title="Chỉnh sửa hồ sơ">
       <ProfileForm
         ref="profileFormRef"
@@ -66,12 +65,16 @@
 <script setup>
 import {computed, ref} from 'vue';
 import {useRouter} from 'vue-router';
-import {customerStore, useDebtsStore, useUserStore} from '../stores/index.js';
+import { useUserStore} from '../stores/index.js';
 import ProfileForm from '../components/ProfileForm.vue';
 import Dialog from '../components/Dialog.vue';
 
+const defaultAvatar = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjRjVGNUY1Ii8+CjxjaXJjbGUgY3g9IjUwIiBjeT0iMzUiIHI9IjE1IiBmaWxsPSIjQ0NDIi8+CjxwYXRoIGQ9Ik0yMCA4MEMyMCA2NS45NTQ4IDMxLjQ1NDggNTQuNSA0NSA1NC41SDU1QzY4LjU0NTIgNTQuNSA4MCA2NS45NTQ4IDgwIDgwVjEwMEgyMFY4MFoiIGZpbGw9IiNDQ0MiLz4KPC9zdmc+';
+
 const user = useUserStore();
 const router = useRouter();
+
+const avatar = computed(() => user.avatarLink || defaultAvatar);
 
 const name = computed(() => user.name);
 const email = computed(() => user.email);
@@ -80,7 +83,6 @@ const totalAmount = computed(() => user.getTotalAmount);
 const totalPeople = computed(() => user.getTotalPeople);
 const totalDebts = computed(() => user.getTotalDebts);
 
-// Dialog state
 const isEditDialogVisible = ref(false);
 const profileFormRef = ref(null);
 
@@ -101,13 +103,11 @@ const submitProfileForm = () => {
 
 const handleSaveProfile = async (formData) => {
   try {
-    // Update user info in store
     user.name = formData.name;
     user.email = formData.email;
-    user.phone = formData.phone;
-    user.avatar = formData.avatar;
+    user.phone = formData.phoneNumber;
+    user.avatarLink = formData.avatar;
     
-    // Call API to update the user profile
     await user.updateInfo(formData);
     
     isEditDialogVisible.value = false;
@@ -127,7 +127,6 @@ const logout = () => {
 </script>
 
 <style scoped>
-/* Component-specific styles */
 .profile-content {
   display: flex;
   flex-direction: column;

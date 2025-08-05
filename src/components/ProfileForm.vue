@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 const props = defineProps({
   user: {
@@ -10,25 +10,35 @@ const props = defineProps({
 
 const emit = defineEmits(['save', 'cancel']);
 
-// Form data
 const formData = ref({
   name: props.user.name || '',
   email: props.user.email || '',
   phone: props.user.phone || '',
-  avatar: props.user.avatar || ''
+  avatar: props.user.avatarLink || ''
 });
 
-// Validation state
 const errors = ref({});
+const avatarPreview = ref(null);
 
-// Computed properties for validation
+const defaultAvatar = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjRjVGNUY1Ii8+CjxjaXJjbGUgY3g9IjUwIiBjeT0iMzUiIHI9IjE1IiBmaWxsPSIjQ0NDIi8+CjxwYXRoIGQ9Ik0yMCA4MEMyMCA2NS45NTQ4IDMxLjQ1NDggNTQuNSA0NSA1NC41SDU1QzY4LjU0NTIgNTQuNSA4MCA2NS45NTQ4IDgwIDgwVjEwMEgyMFY4MFoiIGZpbGw9IiNDQ0MiLz4KPC9zdmc+';
+
+const currentAvatar = computed(() => {
+  if (avatarPreview.value) {
+    return avatarPreview.value;
+  }
+  return props.user.avatarLink || defaultAvatar;
+});
+
+const hasNewAvatar = computed(() => {
+  return avatarPreview.value !== null && formData.value.avatar !== props.user.avatarLink;
+});
+
 const isFormValid = computed(() => {
   return formData.value.name.trim() !== '' && 
          formData.value.email.trim() !== '' && 
          formData.value.phone.trim() !== '';
 });
 
-// Validation functions
 const validateName = () => {
   if (!formData.value.name.trim()) {
     errors.value.name = 'Tên người dùng không được để trống';
@@ -59,7 +69,6 @@ const validatePhone = () => {
   }
 };
 
-// Handle file upload
 const handleAvatarChange = (event) => {
   const file = event.target.files[0];
   if (file) {
@@ -68,41 +77,65 @@ const handleAvatarChange = (event) => {
       formData.value.avatar = e.target.result;
     };
     reader.readAsDataURL(file);
+    avatarPreview.value = URL.createObjectURL(file);
+    console.log('data avatar:', formData.value.avatar);
   }
 };
 
-// Form submission
 const handleSubmit = () => {
-  // Validate all fields
   validateName();
   validateEmail();
   validatePhone();
-  
+
   if (isFormValid.value && Object.keys(errors.value).length === 0) {
-    emit('save', formData.value);
+    const submitData = {
+      name: formData.value.name,
+      email: formData.value.email,
+      phoneNumber: formData.value.phone,
+      avatar: formData.value.avatar,
+    };
+
+    console.log(submitData);
+
+    emit('save', submitData);
   }
 };
 
 const handleCancel = () => {
+  avatarPreview.value = null;
   emit('cancel');
 };
 
-// Expose methods to parent component
+watch(() => props.user, (newUser) => {
+  formData.value = {
+    name: newUser.name || '',
+    email: newUser.email || '',
+    phone: newUser.phone || '',
+    avatar: newUser.avatarLink || ''
+  };
+  avatarPreview.value = null;
+}, { immediate: true });
+
 defineExpose({
   handleSubmit
 });
 </script>
 
 <template>
-  <form class="profile-form" @submit.prevent="handleSubmit">
+  <form class="profile-form" @submit.prevent="handleSubmit" enctype="multipart/form-data">
     <div class="form-group">
       <label for="avatar">Ảnh đại diện</label>
       <div class="avatar-upload">
-        <img 
-          :src="formData.avatar || '../assets/avatar-placeholder.png'" 
-          alt="Avatar" 
-          class="avatar-preview"
-        />
+        <div class="avatar-container">
+          <img 
+            :src="currentAvatar"
+            alt="Avatar" 
+            class="avatar-preview"
+          />
+          <div v-if="hasNewAvatar" class="avatar-indicator">
+            <span class="indicator-text">New</span>
+          </div>
+        </div>
         <input
           id="avatar"
           type="file"
@@ -198,12 +231,37 @@ input:focus, select:focus, textarea:focus {
   gap: 12px;
 }
 
-.avatar-preview {
+.avatar-container {
+  position: relative;
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  object-fit: cover;
+  overflow: hidden;
   border: 2px solid #409eff;
+}
+
+.avatar-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-indicator {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background-color: #409eff;
+  color: white;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  border: 2px solid white;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
 }
 
 .avatar-input {

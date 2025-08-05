@@ -10,6 +10,7 @@ export const useUserStore = defineStore("user", {
         name: "",
         phone: "",
         email: "",
+        avatarLink:"",
         token: null,
         isAuthenticated: false
     }),
@@ -54,6 +55,7 @@ export const useUserStore = defineStore("user", {
             this.name = userData.name;
             this.phone = userData.phoneNumber || '';
             this.email = userData.email;
+            this.avatarLink = userData.avatarLink || '';
             this.token = token;
             this.isAuthenticated = true;
 
@@ -82,6 +84,7 @@ export const useUserStore = defineStore("user", {
             this.name = "";
             this.phone = "";
             this.email = "";
+            this.avatarLink = "";
             this.token = null;
             this.isAuthenticated = false;
             
@@ -89,47 +92,47 @@ export const useUserStore = defineStore("user", {
             localStorage.removeItem('user');
         },
 
-        async initAuth() {
-            const token = localStorage.getItem('token');
-            const user = localStorage.getItem('user');
-            
-            if (token && user) {
-                try {
-                    const userData = JSON.parse(user);
-                    this.id = userData.id;
-                    this.name = userData.name;
-                    this.phone = userData.phoneNumber || '';
-                    this.email = userData.email;
-                    this.token = token;
-
-                    const isValid = await this.verifyToken();
-                    if (isValid) {
-                        this.isAuthenticated = true;
-
-                        try {
-                            await this.getUserInfo();
-                            await useDebtsStore().getDebts();
-                            await useTransactionStore().getTransactions();
-                            await customerStore().getCustomers();
-
-                            console.log('🔍 Data loaded from localStorage:', {
-                                user: {id: this.id, name: this.name, email: this.email},
-                                debts: useDebtsStore().debts,
-                                transactions: useTransactionStore().transactions,
-                                customers: customerStore().customers
-                            });
-                        } catch (error) {
-                            console.error('Error loading data from localStorage:', error);
-                        }
-                    } else {
-                        this.clearAuth();
-                    }
-                } catch (error) {
-                    console.error('Error parsing stored user data:', error);
-                    this.clearAuth();
-                }
-            }
-        },
+        // async initAuth() {
+        //     const token = localStorage.getItem('token');
+        //     const user = localStorage.getItem('user');
+        //
+        //     if (token && user) {
+        //         try {
+        //             const userData = JSON.parse(user);
+        //             this.id = userData.id;
+        //             this.name = userData.name;
+        //             this.phone = userData.phoneNumber || '';
+        //             this.email = userData.email;
+        //             this.token = token;
+        //
+        //             const isValid = await this.verifyToken();
+        //             if (isValid) {
+        //                 this.isAuthenticated = true;
+        //
+        //                 try {
+        //                     await this.getUserInfo();
+        //                     await useDebtsStore().getDebts();
+        //                     await useTransactionStore().getTransactions();
+        //                     await customerStore().getCustomers();
+        //
+        //                     console.log('🔍 Data loaded from localStorage:', {
+        //                         user: {id: this.id, name: this.name, email: this.email},
+        //                         debts: useDebtsStore().debts,
+        //                         transactions: useTransactionStore().transactions,
+        //                         customers: customerStore().customers
+        //                     });
+        //                 } catch (error) {
+        //                     console.error('Error loading data from localStorage:', error);
+        //                 }
+        //             } else {
+        //                 this.clearAuth();
+        //             }
+        //         } catch (error) {
+        //             console.error('Error parsing stored user data:', error);
+        //             this.clearAuth();
+        //         }
+        //     }
+        // },
 
         async login(credentials) {
             try {
@@ -143,12 +146,6 @@ export const useUserStore = defineStore("user", {
                         password: credentials.password,
                     })
                 });
-
-                if (!response.ok) {
-                    const error = await response.json();
-                    throw new Error(error.message || 'Login failed');
-                }
-
                 const data = await response.json();
                 await this.setAuth(data.user, data.token);
                 return data;
@@ -167,12 +164,6 @@ export const useUserStore = defineStore("user", {
                     },
                     body: JSON.stringify(userData)
                 });
-
-                if (!response.ok) {
-                    const error = await response.json();
-                    throw new Error(error.message || 'Signup failed');
-                }
-
                 const data = await response.json();
                 await this.setAuth(data.user, data.token);
                 return data;
@@ -221,6 +212,7 @@ export const useUserStore = defineStore("user", {
                 this.name = data.name;
                 this.phone = data.phoneNumber;
                 this.email = data.email;
+                this.avatarLink = data.avatarLink;
             } catch (err) {
                 console.error('Get user info error:', err);
                 throw err;
@@ -229,17 +221,19 @@ export const useUserStore = defineStore("user", {
 
         async updateInfo(userInfo) {
             this.name = userInfo.name;
-            this.phone = userInfo.phone;
+            this.phone = userInfo.phoneNumber;
             this.email = userInfo.email;
-            
+            this.avatarLink = userInfo.avatarLink;
+
             try {
-                const response = await fetch(`${config.apiUrl}/users/info`, {
+                await fetch(`${config.apiUrl}/users/info`, {
                     method: 'PATCH',
                     headers: this.getAuthHeaders,
                     body: JSON.stringify({
                         name: this.name,
                         email: this.email,
-                        phoneNumber: this.phone
+                        phoneNumber: this.phone,
+                        avatarLink: this.avatarLink,
                     })
                 });
             } catch (err) {
