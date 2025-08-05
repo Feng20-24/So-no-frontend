@@ -33,9 +33,6 @@
         <button class="btn-close" @click="closeErrorDialog">
           Close
         </button>
-        <button class="btn-retry" @click="handleRetry">
-          Try Again
-        </button>
       </template>
     </Dialog>
   </div>
@@ -73,30 +70,16 @@ const closeErrorDialog = () => {
   lastAction.value = null
 }
 
-const handleRetry = () => {
-  closeErrorDialog()
-  if (lastAction.value) {
-    lastAction.value()
-  }
-}
-
 const handleLogin = async (credentials) => {
   lastAction.value = () => handleLogin(credentials)
   
   try {
     console.log('Login attempt:', credentials)
-    
     await userStore.login(credentials)
-    
-    // Redirect to the main app after successful login
-    console.log('Login successful, navigating to /app/debts')
     await router.push('/app/debts')
-    console.log('Navigation successful')
-    
   } catch (error) {
     console.error('Login failed:', error)
     
-    // Determine error type and show appropriate message
     let title = 'Login Failed'
     let message = 'Unable to log in. Please check your credentials and try again.'
     
@@ -119,18 +102,11 @@ const handleSignup = async (credentials) => {
   
   try {
     console.log('Signup attempt:', credentials)
-    
     await userStore.signup(credentials)
-    
-    // Redirect to the main app after successful signup
-    console.log('Signup successful, navigating to /app/debts')
     await router.push('/app/debts')
-    console.log('Navigation successful')
-    
   } catch (error) {
     console.error('Signup failed:', error)
     
-    // Determine error type and show appropriate message
     let title = 'Signup Failed'
     let message = 'Unable to create your account. Please try again.'
     

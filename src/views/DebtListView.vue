@@ -2,13 +2,6 @@
   <div class="view-container">
     <div class="section">
       <h2 class="section-title">Khoản nợ</h2>
-<!--       
-      <!-- Export Buttons -->
-      <ExportButtons 
-        :debts="store.debts"
-        :customers="people"
-        :transactions="transactionStore.transactions"
-      /> -->
       
       <div class="sort-controls">
         <label>Sắp xếp:</label>
@@ -88,7 +81,7 @@ import FloatingActionButton from '../components/FloatingActionButton.vue';
 import Dialog from '../components/Dialog.vue';
 import NewDebtForm from '../components/NewDebtForm.vue';
 import ReadDebtForm from '../components/ReadDebtForm.vue';
-import {useDebtsStore, useUserStore, customerStore, useTransactionStore} from "../stores/index.js";
+import {useDebtsStore, customerStore, useTransactionStore} from "../stores/index.js";
 
 const store = useDebtsStore();
 const transactionStore = useTransactionStore();
@@ -201,9 +194,6 @@ const addNewDebt = async (debtData) => {
     }
 
     await useDebtsStore().createDebt(debtData);
-
-    const debtAmount = debtData.status === 'paid' ? 0 : debtData.amount;
-    const debtNumber = debtData.status === 'paid' ? 0 : 1;
 
     await customerStore().getCustomers();
     await useDebtsStore().getDebts();
