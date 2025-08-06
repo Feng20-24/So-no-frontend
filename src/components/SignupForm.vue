@@ -20,49 +20,29 @@
 
         <div class="form-group">
           <label for="password" class="form-label">Password</label>
-          <div class="password-input-container">
-            <input
-              id="password"
-              v-model="form.password"
-              :type="showPassword ? 'text' : 'new-password'"
-              class="form-input"
-              :class="{ 'error': error.password }"
-              placeholder="Enter your password"
-              @blur="validatePassword"
-            />
-            <button
-              type="button"
-              class="password-toggle"
-              @click="togglePassword"
-            >
-              <span v-if="showPassword">👁️</span>
-              <span v-else>👁️‍🗨️</span>
-            </button>
-          </div>
+          <input
+            id="password"
+            v-model="form.password"
+            type="password"
+            class="form-input"
+            :class="{ 'error': error.password }"
+            placeholder="Enter your password"
+            @blur="validatePassword"
+          />
           <span v-if="error.password" class="error-message">{{ error.password }}</span>
         </div>
 
         <div class="form-group">
           <label for="confirmPassword" class="form-label">Confirm Password</label>
-          <div class="password-input-container">
-            <input
-              id="confirmPassword"
-              v-model="form.confirmPassword"
-              :type="showConfirmPassword ? 'text' : 'password'"
-              class="form-input"
-              :class="{ 'error': error.confirmPassword }"
-              placeholder="Confirm your password"
-              @blur="validateConfirmPassword"
-            />
-            <button
-              type="button"
-              class="password-toggle"
-              @click="toggleConfirmPassword"
-            >
-              <span v-if="showConfirmPassword">👁️</span>
-              <span v-else>👁️‍🗨️</span>
-            </button>
-          </div>
+          <input
+            id="confirmPassword"
+            v-model="form.confirmPassword"
+            type="password"
+            class="form-input"
+            :class="{ 'error': error.confirmPassword }"
+            placeholder="Confirm your password"
+            @blur="validateConfirmPassword"
+          />
           <span v-if="error.confirmPassword" class="error-message">{{ error.confirmPassword }}</span>
         </div>
 
@@ -100,8 +80,7 @@ const error = ref({
 
 const emit = defineEmits(['signup', 'switch-to-login']);
 
-const showPassword = ref(false);
-const showConfirmPassword = ref(false);
+
 
 const validateIdentifier = () => {
   const { identifier } = form.value;
@@ -137,7 +116,6 @@ const validatePassword = () => {
     return false;
   }
 
-  // Check for at least one uppercase letter, one lowercase letter, and one number
   const hasUpperCase = /[A-Z]/.test(password);
   const hasLowerCase = /[a-z]/.test(password);
   const hasNumbers = /\d/.test(password);
@@ -167,13 +145,7 @@ const validateConfirmPassword = () => {
   return true;
 };
 
-const togglePassword = () => {
-  showPassword.value = !showPassword.value;
-};
 
-const toggleConfirmPassword = () => {
-  showConfirmPassword.value = !showConfirmPassword.value;
-};
 
 const handleSignup = async () => {
   error.value = {
@@ -190,7 +162,6 @@ const handleSignup = async () => {
     return;
   }
 
-  // Emit signup event with form data
   emit('signup', {
     identifier: form.value.identifier.trim(),
     password: form.value.password
@@ -268,26 +239,7 @@ const handleSignup = async () => {
   box-shadow: 0 0 0 3px rgba(245, 108, 108, 0.1);
 }
 
-.password-input-container {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
 
-.password-toggle {
-  position: absolute;
-  right: 12px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 18px;
-  color: #909399;
-  padding: 4px;
-}
-
-.password-toggle:hover {
-  color: #606266;
-}
 
 .error-message {
   color: #f56c6c;

@@ -20,25 +20,15 @@
 
         <div class="form-group">
           <label for="password" class="form-label">Password</label>
-          <div class="password-input-container">
-            <input
-              id="password"
-              v-model="form.password"
-              :type="showPassword ? 'text' : 'new-password'"
-              class="form-input"
-              :class="{ 'error': error.password }"
-              placeholder="Enter your password"
-              @blur="validatePassword"
-            />
-            <button
-              type="button"
-              class="password-toggle"
-              @click="togglePassword"
-            >
-              <span v-if="showPassword">👁️</span>
-              <span v-else>👁️‍🗨️</span>
-            </button>
-          </div>
+          <input
+            id="password"
+            v-model="form.password"
+            type="password"
+            class="form-input"
+            :class="{ 'error': error.password }"
+            placeholder="Enter your password"
+            @blur="validatePassword"
+          />
           <span v-if="error.password" class="error-message">{{ error.password }}</span>
         </div>
 
@@ -60,7 +50,7 @@
 </template>
 
 <script setup>
-import {ref, defineEmits} from 'vue';
+import {ref} from 'vue';
 
 const emit = defineEmits(['login', 'switch-to-signup']);
 
@@ -73,8 +63,6 @@ const error  = ref({
   identifier: '',
   password: ''
 })
-
-const showPassword = ref(false);
 
 const validateIdentifier = () => {
   const { identifier } = form.value;
@@ -111,10 +99,6 @@ const validatePassword = () => {
   }
 
   return true;
-}
-
-const togglePassword = () => {
-  showPassword.value = !showPassword.value;
 }
 
 const handleLogin = async () => {
@@ -205,26 +189,7 @@ const handleLogin = async () => {
   box-shadow: 0 0 0 3px rgba(245, 108, 108, 0.1);
 }
 
-.password-input-container {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
 
-.password-toggle {
-  position: absolute;
-  right: 12px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 18px;
-  color: #909399;
-  padding: 4px;
-}
-
-.password-toggle:hover {
-  color: #606266;
-}
 
 .error-message {
   color: #f56c6c;
