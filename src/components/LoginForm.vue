@@ -23,7 +23,7 @@
           <input
             id="password"
             v-model="form.password"
-            type="password"
+            type="current-password"
             class="form-input"
             :class="{ 'error': error.password }"
             placeholder="Enter your password"
