@@ -36,20 +36,21 @@ export const useUserStore = defineStore("user", {
         getTotalPeople: () => {
             const customers = customerStore();
             const debtsStore = useDebtsStore();
-            
+
             const customersWithActiveDebts = customers.customers.filter(customer => {
-                const customerDebts = debtsStore.debts.filter(debt => 
+                const customerDebts = debtsStore.debts.filter(debt =>
                     debt.customerId === customer.id || debt.customerName === customer.name
                 );
                 const activeDebts = customerDebts.filter(debt => (debt.amount || 0) > 0);
                 return activeDebts.length > 0;
             });
-            
+
             return customersWithActiveDebts.length;
         }
     },
 
     actions: {
+        // Set authentication when log In / sign up
         async setAuth(userData, token) {
             this.id = userData.id;
             this.name = userData.name;
@@ -62,6 +63,10 @@ export const useUserStore = defineStore("user", {
             localStorage.setItem('token', token);
             localStorage.setItem('user', JSON.stringify(userData));
 
+            await this.initStoresDataFetching();
+        },
+
+        async initStoresDataFetching(){
             try {
                 await this.getUserInfo();
                 await useDebtsStore().getDebts();
@@ -87,52 +92,39 @@ export const useUserStore = defineStore("user", {
             this.avatarLink = "";
             this.token = null;
             this.isAuthenticated = false;
-            
+
             localStorage.removeItem('token');
             localStorage.removeItem('user');
         },
 
-        // async initAuth() {
-        //     const token = localStorage.getItem('token');
-        //     const user = localStorage.getItem('user');
-        //
-        //     if (token && user) {
-        //         try {
-        //             const userData = JSON.parse(user);
-        //             this.id = userData.id;
-        //             this.name = userData.name;
-        //             this.phone = userData.phoneNumber || '';
-        //             this.email = userData.email;
-        //             this.token = token;
-        //
-        //             const isValid = await this.verifyToken();
-        //             if (isValid) {
-        //                 this.isAuthenticated = true;
-        //
-        //                 try {
-        //                     await this.getUserInfo();
-        //                     await useDebtsStore().getDebts();
-        //                     await useTransactionStore().getTransactions();
-        //                     await customerStore().getCustomers();
-        //
-        //                     console.log('🔍 Data loaded from localStorage:', {
-        //                         user: {id: this.id, name: this.name, email: this.email},
-        //                         debts: useDebtsStore().debts,
-        //                         transactions: useTransactionStore().transactions,
-        //                         customers: customerStore().customers
-        //                     });
-        //                 } catch (error) {
-        //                     console.error('Error loading data from localStorage:', error);
-        //                 }
-        //             } else {
-        //                 this.clearAuth();
-        //             }
-        //         } catch (error) {
-        //             console.error('Error parsing stored user data:', error);
-        //             this.clearAuth();
-        //         }
-        //     }
-        // },
+        // Preserve authentication when reloading page / comeback from previous session
+        async initAuth() {
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+
+            if (token && user) {
+                try {
+                    const userData = JSON.parse(user);
+                    this.id = userData.id;
+                    this.name = userData.name;
+                    this.phone = userData.phoneNumber || '';
+                    this.email = userData.email;
+                    this.avatarLink = userData.avatarLink || '';
+                    this.token = token;
+
+                    const isValid = await this.verifyToken();
+                    if (isValid) {
+                        this.isAuthenticated = true;
+                        await this.initStoresDataFetching();
+                    } else {
+                        this.clearAuth();
+                    }
+                } catch (error) {
+                    console.error('Error parsing stored user data:', error);
+                    this.clearAuth();
+                }
+            }
+        },
 
         async login(credentials) {
             try {
@@ -220,11 +212,6 @@ export const useUserStore = defineStore("user", {
         },
 
         async updateInfo(userInfo) {
-            this.name = userInfo.name;
-            this.phone = userInfo.phoneNumber;
-            this.email = userInfo.email;
-            this.avatarLink = userInfo.avatarLink;
-
             try {
                 await fetch(`${config.apiUrl}/users/info`, {
                     method: 'PATCH',
@@ -233,9 +220,10 @@ export const useUserStore = defineStore("user", {
                         name: this.name,
                         email: this.email,
                         phoneNumber: this.phone,
-                        avatarLink: this.avatarLink,
+                        avatar: this.avatarLink,
                     })
                 });
+                await this.getUserInfo();
             } catch (err) {
                 console.error('Update info error:', err);
                 throw err;

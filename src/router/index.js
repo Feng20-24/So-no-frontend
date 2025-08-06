@@ -8,79 +8,77 @@ import ProfileView from '../views/ProfileView.vue'
 import AppLayout from "../components/AppLayout.vue";
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    {
-      path: '/',
-      redirect: '/auth'
-    },
-    {
-      path: '/auth',
-      name: 'auth',
-      component: AuthView,
-      meta: { requiresGuest: true }
-    },
-    {
-      path: '/app',
-        redirect: '/app/debts',
-        component: AppLayout,
-        meta: {requiresAuth: true},
-        children: [
-            {
-                path: 'debts',
-                name: 'debts',
-                component: DebtListView,
-            },
-            {
-                path: 'history',
-                name: 'history',
-                component: HistoryView,
-            },
-            {
-                path: 'customers',
-                name: 'customers',
-                component: CustomerView,
-            },
-            {
-                path: 'profile',
-                name: 'profile',
-                component: ProfileView,
-            }
-        ]
-    }
-  ]
+    history: createWebHistory(import.meta.env.BASE_URL),
+    routes: [
+        {
+            path: '/',
+            redirect: '/auth'
+        },
+        {
+            path: '/auth',
+            name: 'auth',
+            component: AuthView,
+            meta: { requiresGuest: true }
+        },
+        {
+            path: '/app',
+            redirect: '/app/debts',
+            component: AppLayout,
+            meta: {requiresAuth: true},
+            children: [
+                {
+                    path: 'debts',
+                    name: 'debts',
+                    component: DebtListView,
+                },
+                {
+                    path: 'history',
+                    name: 'history',
+                    component: HistoryView,
+                },
+                {
+                    path: 'customers',
+                    name: 'customers',
+                    component: CustomerView,
+                },
+                {
+                    path: 'profile',
+                    name: 'profile',
+                    component: ProfileView,
+                }
+            ]
+        }
+    ]
 })
 
 // Navigation guard
 router.beforeEach(async (to, from, next) => {
-  const userStore = useUserStore()
+    const userStore = useUserStore()
 
-  if (to.meta.requiresAuth) {
     if (!userStore.isAuthenticated) {
-      next('/auth')
-      return
+        await userStore.initAuth()
     }
 
-    const isValid = await userStore.verifyToken()
-    if (!isValid) {
-      next('/auth')
-      return
-    }
-  }
-
-  if (to.meta.requiresGuest) {
-    if (userStore.isAuthenticated) {
-        const isValid = await userStore.verifyToken()
-        if (isValid) {
-            next('/app/debts')
+    if (to.meta.requiresAuth) {
+        if (!userStore.isAuthenticated) {
+            next('/auth')
             return
-        } else {
-            userStore.clearAuth()
         }
     }
-  }
 
-  next()
+    if (to.meta.requiresGuest) {
+        if (userStore.isAuthenticated) {
+            const isValid = await userStore.verifyToken()
+            if (isValid) {
+                next('/app/debts')
+                return
+            } else {
+                userStore.clearAuth()
+            }
+        }
+    }
+
+    next()
 })
 
 export default router
