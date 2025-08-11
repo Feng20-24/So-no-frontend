@@ -1,5 +1,5 @@
 <script setup>
-import {computed, nextTick, ref, toRefs, watch} from 'vue';
+import {computed, nextTick, ref, toRefs, watch, defineExpose} from 'vue';
 
 const props = defineProps({
   debt: {
@@ -31,6 +31,27 @@ const formatVietnameseNumber = (number) => {
   return new Intl.NumberFormat('vi-VN').format(number);
 };
 
+const getStatusText = (status) => {
+  switch(status) {
+    case 'unpaid':
+      return 'Chưa thu';
+    case 'pending':
+      return 'Đang thu';
+    case 'paid':
+      return 'Đã thu';
+    case 'overdue':
+      return 'Quá hạn';
+    default:
+      return status;
+  }
+};
+
+const formatDate = (date) => {
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return 'Không xác định';
+  return new Intl.DateTimeFormat('vi-VN').format(d);
+};
+
 function openTransactionInput() {
   transactionAmount.value = props.debt.amount || '';
   transactionDesc.value = '';
@@ -54,7 +75,6 @@ function handleTransactionInput(e) {
   const inputValue = e.target.value;
   const numericValue = inputValue.replace(/[^0-9]/g, ''); // Remove all non-numeric characters
   const val = parseInt(numericValue, 10) || 0;
-  
   if (val > props.debt.amount) {
     transactionAmount.value = props.debt.amount.toString();
   } else {
@@ -77,6 +97,8 @@ function submitDescriptionUpdate() {
     description: editableDescription.value
   });
 }
+
+defineExpose({ openTransactionInput });
 </script>
 
 <template>
@@ -105,7 +127,7 @@ function submitDescriptionUpdate() {
       <label for="personName">Người nợ</label>
       <input
           id="personName"
-          :value="debt.personName"
+          :value="debt.customerName"
           disabled
           type="text"
       />
@@ -129,9 +151,9 @@ function submitDescriptionUpdate() {
       <label for="debtDate">Hạn trả nợ</label>
       <input
           id="debtDate"
-          :value="debt.date"
+          :value="formatDate(debt.date)"
           disabled
-          type="date"
+          type="text"
       />
     </div>
 
@@ -146,17 +168,8 @@ function submitDescriptionUpdate() {
     </div>
 
     <div class="form-group">
-      <label>Trạng thái</label>
-      <div class="radio-group">
-        <label class="radio-label">
-          <input :checked="debt.status === 'pending'" disabled type="radio"/>
-          <span>Chưa thu</span>
-        </label>
-        <label class="radio-label">
-          <input :checked="debt.status === 'paid'" disabled type="radio"/>
-          <span>Đã thu</span>
-        </label>
-      </div>
+      <label>Trạng thái: {{ getStatusText(debt.status) }}</label>
+      <div class="status-text"></div>
     </div>
 
     <div class="form-group">
@@ -169,10 +182,9 @@ function submitDescriptionUpdate() {
           style="resize: none;"
       ></textarea>
     </div>
-    <div class="form-actions form-group">
-      <button v-if="!showTransactionModal" type="button" @click="openTransactionInput">Thêm giao dịch</button>
+
+    <div v-if="hasDescriptionChanged && !showTransactionModal" class="form-actions form-group">
       <button
-          v-if="hasDescriptionChanged && !showTransactionModal"
           class="btn-save-description"
           type="button"
           @click="submitDescriptionUpdate"
@@ -180,6 +192,7 @@ function submitDescriptionUpdate() {
         Lưu ghi chú
       </button>
     </div>
+
     <div v-if="showTransactionModal" class="modal-overlay">
       <div class="modal-content">
         <h3>Thêm giao dịch</h3>
@@ -187,7 +200,7 @@ function submitDescriptionUpdate() {
           <label for="transactionAmountInput">Số tiền giao dịch</label>
           <input
               id="transactionAmountInput"
-              :value="formatVietnameseNumber(transactionAmount)"
+              v-model="transactionAmount"
               @input="handleTransactionInput"
               :placeholder="`Nhập số tiền giao dịch (tối đa ${formatVietnameseNumber(debt.amount)})`"
               class="transaction-input"
@@ -197,12 +210,12 @@ function submitDescriptionUpdate() {
         </div>
         <div class="modal-form-group">
           <label for="transactionDesc">Mô tả giao dịch</label>
-            <textarea
-              id="transactionDesc"
-              v-model="transactionDesc"
-              placeholder="Nhập mô tả giao dịch (nếu có)"
-              rows="3"
-              style="width: 100%; resize: none;"
+          <textarea
+            id="transactionDesc"
+            v-model="transactionDesc"
+            placeholder="Nhập mô tả giao dịch (nếu có)"
+            rows="3"
+            style="width: 100%; resize: none;"
           ></textarea>
         </div>
         <div class="modal-actions">
@@ -216,7 +229,6 @@ function submitDescriptionUpdate() {
     </div>
   </form>
 </template>
-
 <style scoped>
 .read-debt-form {
   display: flex;
@@ -267,13 +279,6 @@ input:focus, select:focus, textarea:focus {
   justify-content: flex-end;
   gap: 16px;
   margin-top: 8px;
-}
-
-.transaction-input-container {
-  width: 100%;
-  display: flex;
-  gap: 8px;
-  align-items: center;
 }
 
 .transaction-input {

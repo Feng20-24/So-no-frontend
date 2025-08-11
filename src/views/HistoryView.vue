@@ -2,6 +2,7 @@
   <div class="view-container">
     <div class="section">
       <h2 class="section-title">Lịch sử</h2>
+
       <div class="sort-controls">
         <label>Sắp xếp:</label>
         <select v-model="sortKey">
@@ -13,10 +14,15 @@
           {{ sortOrder === 'asc' ? '▲' : '▼' }}
         </button>
       </div>
+
       <div class="content">
         <p v-if="sortedTransactions.length === 0" class="empty-state">Chưa có giao dịch nào</p>
         <div v-else class="item-list">
-          <div v-for="transaction in sortedTransactions" :key="transaction.id" class="list-item border-left-success">
+          <div
+              v-for="transaction in sortedTransactions"
+              :key="transaction.id"
+              class="list-item border-left-success"
+          >
             <div class="item-info">
               <div class="item-name">{{ transaction.description }}</div>
               <div class="item-amount color-success">{{ formatCurrency(transaction.amount) }}</div>
@@ -36,51 +42,48 @@
 </template>
 
 <script setup>
-import {computed, ref} from 'vue';
-import {useTransactionStore} from "../stores/index.js";
+import { ref, computed } from 'vue';
+import { useTransactionStore } from '../stores/index.js';
 
 const transactionStore = useTransactionStore();
-const sortKey = ref("people");
-const sortOrder = ref("asc");
+
+const sortKey = ref('people');
+const sortOrder = ref('asc');
 
 function toggleSortOrder() {
   sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
 }
 
 const sortedTransactions = computed(() => {
-  const transactions = transactionStore.transactions;
+  const transactions = [...transactionStore.transactions]; // shallow copy
 
   return transactions.sort((a, b) => {
-    if (sortKey.value === "people") {
+    if (sortKey.value === 'people') {
       return sortOrder.value === 'asc'
-        ? a.customerName.localeCompare(b.customerName)
-        : b.customerName.localeCompare(a.customerName);
+          ? a.customerName.localeCompare(b.customerName)
+          : b.customerName.localeCompare(a.customerName);
     }
-    if (sortKey.value === "amount") {
-      return sortOrder.value === 'asc'
-        ? a.amount - b.amount
-        : b.amount - a.amount;
+    if (sortKey.value === 'amount') {
+      return sortOrder.value === 'asc' ? a.amount - b.amount : b.amount - a.amount;
     }
-    if (sortKey.value === "time") {
-      return sortOrder.value === 'asc'
-        ? new Date(a.date) - new Date(b.date)
-        : new Date(b.date) - new Date(a.date);
+    if (sortKey.value === 'time') {
+      const dateA = new Date(a.date);
+      const dateB = new Date(b.date);
+      return sortOrder.value === 'asc' ? dateA - dateB : dateB - dateA;
     }
     return 0;
   });
 });
 
-const formatCurrency = (amount) => {
+function formatCurrency(amount) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
-};
+}
 
-const formatDate = (date) => {
-  return new Intl.DateTimeFormat('vi-VN').format(new Date(date));
-};
-
-const showTransactionHistory = () => {
-  alert('Xem chi tiết lịch sử giao dịch (chức năng đang phát triển)');
-};
+function formatDate(date) {
+  const d = new Date(date);
+  if (isNaN(d)) return 'Không xác định';
+  return new Intl.DateTimeFormat('vi-VN').format(d);
+}
 </script>
 
 <style scoped>

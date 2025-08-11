@@ -2,6 +2,7 @@
   <div class="view-container">
     <div class="section">
       <h2 class="section-title">Khách hàng</h2>
+
       <div class="sort-controls">
         <label>Sắp xếp:</label>
         <select v-model="sortKey">
@@ -12,10 +13,18 @@
           {{ sortOrder === 'asc' ? '▲' : '▼' }}
         </button>
       </div>
+
       <div class="content">
-        <p v-if="sortedCustomers.length === 0" class="empty-state">Chưa có khách hàng nào</p>
+        <p v-if="sortedCustomers.length === 0" class="empty-state">
+          Chưa có khách hàng nào
+        </p>
         <div v-else class="item-list">
-          <div v-for="customer in sortedCustomers" :key="customer.id" class="list-item" @click="viewCustomer(customer)">
+          <div
+              v-for="customer in sortedCustomers"
+              :key="customer.id"
+              class="list-item"
+              @click="openCustomerForm(customer)"
+          >
             <div class="item-info">
               <div class="item-name">{{ customer.name }}</div>
               <div class="item-amount color-danger">{{ formatCurrency(customer.totalAmount) }}</div>
@@ -35,84 +44,80 @@
         </div>
       </div>
     </div>
-    <FloatingActionButton @click="showNewCustomerForm" />
-    
-    <!-- Customer Form Modal -->
-    <CustomerForm 
-      v-if="showForm" 
-      :customer="selectedCustomer"
-      @close="closeForm"
-      @customer-added="handleCustomerAdded"
-      @customer-updated="handleCustomerUpdated"
+
+    <FloatingActionButton @click="openCustomerForm()" />
+
+    <CustomerForm
+        v-if="formState.visible"
+        :customer="formState.customer"
+        @close="closeCustomerForm"
+        @customer-added="refreshCustomers"
+        @customer-updated="refreshCustomers"
     />
   </div>
 </template>
 
 <script setup>
-import {computed, ref} from 'vue';
+import { computed, ref, reactive } from 'vue';
 import FloatingActionButton from '../components/FloatingActionButton.vue';
 import CustomerForm from '../components/CustomerForm.vue';
-import {customerStore} from "../stores/index.js";
+import { customerStore } from '../stores/index.js';
 
 const store = customerStore();
-const showForm = ref(false);
-const selectedCustomer = ref(null);
+
+const formState = reactive({
+  visible: false,
+  customer: null,
+});
+
 const sortKey = ref('amount');
 const sortOrder = ref('asc');
 
-const sortedCustomers = computed( () => {
-  const customers = store.getCustomerDebtTotals;
+const sortedCustomers = computed(() => {
+  const customers = [...store.getCustomerDebtTotals]; // copy array before sorting
+
   return customers.sort((a, b) => {
-    if(sortKey.value === 'amount') {
+    if (sortKey.value === 'amount') {
       return sortOrder.value === 'asc'
-        ? a.totalAmount - b.totalAmount
-        : b.totalAmount - a.totalAmount;
+          ? a.totalAmount - b.totalAmount
+          : b.totalAmount - a.totalAmount;
     }
-    if(sortKey.value === 'number') {
+    if (sortKey.value === 'number') {
       return sortOrder.value === 'asc'
-        ? a.totalDebts - b.totalDebts
-        : b.totalDebts - a.totalDebts;
+          ? a.totalDebts - b.totalDebts
+          : b.totalDebts - a.totalDebts;
     }
     return 0;
   });
-})
+});
 
-function toggleSortOrder(){
+function toggleSortOrder() {
   sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
 }
 
-const formatCurrency = (amount) => {
+function formatCurrency(amount) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
-};
+}
 
-const formatDate = (date) => {
+function formatDate(date) {
   const d = new Date(date);
-  if (isNaN(d.getTime())) return 'Không xác định';
+  if (isNaN(d)) return 'Không xác định';
   return new Intl.DateTimeFormat('vi-VN').format(d);
-};
+}
 
-const showNewCustomerForm = () => {
-  selectedCustomer.value = null;
-  showForm.value = true;
-};
+function openCustomerForm(customer = null) {
+  formState.customer = customer;
+  formState.visible = true;
+}
 
-const viewCustomer = (customer) => {
-  selectedCustomer.value = customer;
-  showForm.value = true;
-};
+function closeCustomerForm() {
+  formState.visible = false;
+  formState.customer = null;
+}
 
-const closeForm = () => {
-  showForm.value = false;
-  selectedCustomer.value = null;
-};
-
-const handleCustomerAdded = async () => {
+async function refreshCustomers() {
   await store.getCustomers();
-};
-
-const handleCustomerUpdated = async () => {
-  await store.getCustomers();
-};
+}
 </script>
 
 <style scoped>
